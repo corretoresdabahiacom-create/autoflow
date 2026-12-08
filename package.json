@@ -18,6 +18,11 @@
     "cf:check": "pnpm cf:build && wrangler deploy --dry-run --outdir /tmp/wr-dry",
     "cf:deploy": "pnpm cf:build && wrangler deploy"
   },
+  "pnpm": {
+    "overrides": {
+      "ws": ">=8.23.0"
+    }
+  },
   "devDependencies": {
     "@types/node": "^26.6.6",
     "tsx": "^4.23.15",
