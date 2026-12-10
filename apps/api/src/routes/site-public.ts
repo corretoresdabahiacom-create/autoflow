@@ -189,7 +189,7 @@ export function registerSitePublicRoutes(r: Router, deps: Deps): void {
     return c.body(bytes as unknown as ArrayBuffer);
   });
 
-  r.get("/robots.txt", pub, (c) => { c.header("Cache-Control", PUBLIC_CACHE); return c.text(`User-agent: *\nAllow: /o/\nAllow: /c/\nDisallow: /api/\nDisallow: /portal\nSitemap: ${deps.config.publicBaseUrl}/sitemap.xml\n`); });
+  r.get("/robots.txt", pub, (c) => { c.header("Cache-Control", PUBLIC_CACHE); return c.text(`User-agent: *\nAllow: /o/\nAllow: /c/\nDisallow: /api/\nDisallow: /portal\nDisallow: /admin\nDisallow: /convite\nSitemap: ${deps.config.publicBaseUrl}/sitemap.xml\n`); });
   r.get("/sitemap.xml", pub, async (c) => {
     const rows = await deps.db.publicTx((q: Q) => q.many<{ slug: string; published_at: Date }>(
       "select t.slug, v.published_at from tenants t join site_versions v on v.tenant_id = t.id and v.status = 'published' order by t.slug limit 50000"));

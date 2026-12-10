@@ -107,14 +107,16 @@ export function registerAuthRoutes(r: Router, deps: Deps): void {
     const problem = validatePassword(body.password, tok.email);
     if (problem) throw new HttpError(422, "weak_password", problem);
     const pwHash = await hashPassword(body.password, deps.config.scryptLogN);
-    await deps.db.tx({ actor: "tenant", tenantId: tok.tenant_id, userId: tok.user_id, unitScope: "all" }, async (q) => {
+    const tenantSlug = await deps.db.tx({ actor: "tenant", tenantId: tok.tenant_id, userId: tok.user_id, unitScope: "all" }, async (q) => {
       const used = await q.query("update auth_tokens set used_at = now() where id = $1 and used_at is null", [tok.id]);
       if (used.rowCount !== 1) throw badRequest("invalid_or_expired_token");
       await q.query("update users set password_hash = $2, failed_logins = 0, locked_until = null where id = $1", [tok.user_id, pwHash]);
       await q.query("update memberships set status = 'active' where id = $1 and status = 'invited'", [tok.membership_id]);
       await audit(q, { tenantId: tok.tenant_id, actorType: "user", actorId: tok.user_id, action: "auth.invite_accepted", requestId: c.get("requestId") });
+      return (await q.one<{ slug: string }>("select slug from tenants where id = $1", [tok.tenant_id]))?.slug ?? null;
     });
-    return c.json({ ok: true });
+    // O slug é necessário para o login; quem tem o token do convite já foi convidado para essa oficina.
+    return c.json({ ok: true, tenantSlug });
   });
 
   // ---- Recuperação de senha (resposta sempre igual: sem enumeração) ----

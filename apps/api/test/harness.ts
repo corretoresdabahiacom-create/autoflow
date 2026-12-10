@@ -1,7 +1,7 @@
 import { createApp } from "../src/app";
 import { loadConfig } from "../src/config";
 import { Db } from "../src/db";
-import { MemoryEmailProvider } from "../src/email";
+import { type EmailProvider, MemoryEmailProvider } from "../src/email";
 import { MemoryStorage } from "../src/storage";
 import { MemoryOtpChannel } from "../src/otp";
 import { MemoryCaptcha } from "../src/captcha";
@@ -12,7 +12,7 @@ import { newTotpSecret, totpAtStep, totpStepNow, encryptSecret } from "../src/cr
 export const ORIGIN = "http://localhost:5173";
 export const PW = "Senha-Forte-123!";
 
-export function makeHarness() {
+export function makeHarness(over: { emailProvider?: EmailProvider } = {}) {
   const config = loadConfig({
     NODE_ENV: "test",
     DATABASE_URL: process.env.TEST_DATABASE_URL!,
@@ -26,7 +26,7 @@ export function makeHarness() {
   const otp = new MemoryOtpChannel();
   const captcha = new MemoryCaptcha();
   const whatsapp = new SandboxWhatsApp(); const payments = new SandboxPayments(config); const push = new MemoryPush();
-  const { app, registry } = createApp({ config, db, email, storage, otp, captcha, whatsapp, payments, push });
+  const { app, registry } = createApp({ config, db, email: over.emailProvider ?? email, storage, otp, captcha, whatsapp, payments, push });
   return { config, db, email, storage, otp, captcha, whatsapp, payments, push, app, registry };
 }
 export type Harness = ReturnType<typeof makeHarness>;

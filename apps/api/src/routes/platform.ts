@@ -1,5 +1,6 @@
 import { SLUG_PATTERN } from "@autoflow/shared";
 import { deleteCookie, setCookie } from "hono/cookie";
+import QRCode from "qrcode";
 import { z } from "zod";
 import { audit } from "../audit";
 import { checkMfaCode, checkPassword, confirmMfaEnrollment, markLoginSuccess, startMfaEnrollment } from "../authcore";
@@ -36,6 +37,17 @@ export function registerPlatformRoutes(r: Router, deps: Deps): void {
   const cookieOpts = (maxAgeSec: number) =>
     ({ httpOnly: true, secure: deps.config.cookieSecure, sameSite: "Lax", path: "/", maxAge: maxAgeSec }) as const;
   const pctx = { actor: "platform" } as const;
+  const INVITE_HOURS = 72;
+  /** true se o e-mail saiu. Sem provedor configurado devolve false: o Super Admin repassa o link manualmente. */
+  const sendInvite = async (to: string, token: string): Promise<boolean> => {
+    try {
+      await deps.email.send({ to, template: "invite", vars: { token } });
+      return true;
+    } catch (e) {
+      if (!(e instanceof HttpError)) throw e;
+      return false;
+    }
+  };
 
   // ---- Autenticação do Super Admin (MFA obrigatório) ----
   r.post("/platform/auth/login", { auth: "public" }, async (c) => {
@@ -63,7 +75,8 @@ export function registerPlatformRoutes(r: Router, deps: Deps): void {
     const u = await deps.db.system((q) => q.one<{ email: string; mfa_enabled: boolean }>("select email, mfa_enabled from platform_users where id = $1", [p.platformUserId]));
     if (!u) throw forbidden();
     if (u.mfa_enabled) throw conflict("mfa_already_enabled");
-    return c.json(await startMfaEnrollment(deps, "platform_users", p.platformUserId, u.email));
+    const e = await startMfaEnrollment(deps, "platform_users", p.platformUserId, u.email);
+    return c.json({ ...e, qrSvg: await QRCode.toString(e.uri, { type: "svg", margin: 1 }) });
   });
 
   const grantMfa = async (sessionId: string) =>
@@ -88,6 +101,20 @@ export function registerPlatformRoutes(r: Router, deps: Deps): void {
     await markLoginSuccess(deps, "platform_users", p.platformUserId);
     await deps.db.system((q) => audit(q, { actorType: "platform_user", actorId: p.platformUserId, action: "platform.login_mfa_ok", requestId: c.get("requestId") }));
     return c.json({ ok: true });
+  });
+
+  // Estado da sessão: a tela /admin decide entre login, cadastro do MFA, código ou painel.
+  r.get("/platform/auth/me", { auth: "platform", mfa: "enroll" }, async (c) => {
+    const p = c.get("platform");
+    const u = await deps.db.system((q) => q.one<{ email: string; mfa_enabled: boolean }>("select email, mfa_enabled from platform_users where id = $1", [p.platformUserId]));
+    if (!u) throw forbidden();
+    const age = p.mfaVerifiedAt ? Date.now() - p.mfaVerifiedAt.getTime() : null;
+    return c.json({
+      email: u.email,
+      mfaEnabled: u.mfa_enabled,
+      mfaVerified: !!p.mfaVerifiedAt,
+      mfaRecent: age !== null && age <= deps.config.platformMfaRecentMinutes * 60_000,
+    });
   });
 
   r.post("/platform/auth/logout", { auth: "platform", mfa: "enroll" }, async (c) => {
@@ -134,17 +161,44 @@ export function registerPlatformRoutes(r: Router, deps: Deps): void {
       if (!user) user = await q.one<{ id: string }>("insert into users (email) values ($1) returning id", [body.ownerEmail]);
       await q.query("insert into memberships (id, tenant_id, user_id, role_id, all_units) values ($1,$2,$3,$4,true)", [membershipId, tenantId, user!.id, ownerRole!.id]);
       await q.query(
-        "insert into auth_tokens (kind, token_hash, user_id, tenant_id, membership_id, expires_at) values ('invite',$1,$2,$3,$4, now() + interval '72 hours')",
-        [tokenHash, user!.id, tenantId, membershipId],
+        "insert into auth_tokens (kind, token_hash, user_id, tenant_id, membership_id, expires_at) values ('invite',$1,$2,$3,$4, now() + make_interval(hours => $5))",
+        [tokenHash, user!.id, tenantId, membershipId, INVITE_HOURS],
       );
       await audit(q, { tenantId, actorType: "platform_user", actorId: p.platformUserId, action: "tenant.provision", entityType: "tenant", entityId: tenantId, requestId: c.get("requestId"), metadata: { plan: body.planCode } });
     });
-    try {
-      await deps.email.send({ to: body.ownerEmail, template: "invite", vars: { token } });
-    } catch (e) {
-      if (!(e instanceof HttpError)) throw e;
-    }
-    return c.json({ tenantId, ...(deps.config.exposeDevTokens ? { devToken: token } : {}) }, 201);
+    const emailSent = await sendInvite(body.ownerEmail, token);
+    return c.json({ tenantId, emailSent, ...(emailSent ? {} : { inviteToken: token, inviteExpiresHours: INVITE_HOURS }), ...(deps.config.exposeDevTokens ? { devToken: token } : {}) }, 201);
+  });
+
+  // Novo convite para o dono que ainda não aceitou (link perdido ou expirado). Invalida os anteriores.
+  r.post("/platform/tenants/:id/owner-invite", { auth: "platform", mfa: "recent" }, async (c) => {
+    const p = c.get("platform");
+    const id = z.string().uuid().parse(c.req.param("id"));
+    const token = randomToken(32);
+    const tokenHash = await sha256Hex(token);
+    // A plataforma não lê a tabela de membros (RLS). O dono é quem recebeu o PRIMEIRO convite da oficina;
+    // ele está "ativo" se algum convite do mesmo vínculo já foi usado.
+    const owner = await deps.db.tx(pctx, async (q) => {
+      const first = await q.one<{ membership_id: string; user_id: string; email: string; accepted: boolean }>(
+        `select t.membership_id, t.user_id, u.email,
+                exists (select 1 from auth_tokens x where x.kind = 'invite' and x.membership_id = t.membership_id and x.used_at is not null) as accepted
+           from auth_tokens t join users u on u.id = t.user_id
+          where t.tenant_id = $1 and t.kind = 'invite' order by t.created_at asc limit 1`,
+        [id],
+      );
+      if (!first || first.accepted) return null;
+      // Invalida os convites anteriores sem marcá-los como usados (used_at significa "aceito").
+      await q.query("update auth_tokens set expires_at = now() where kind = 'invite' and membership_id = $1 and used_at is null and expires_at > now()", [first.membership_id]);
+      await q.query(
+        "insert into auth_tokens (kind, token_hash, user_id, tenant_id, membership_id, expires_at) values ('invite',$1,$2,$3,$4, now() + make_interval(hours => $5))",
+        [tokenHash, first.user_id, id, first.membership_id, INVITE_HOURS],
+      );
+      await audit(q, { tenantId: id, actorType: "platform_user", actorId: p.platformUserId, action: "tenant.owner_reinvite", entityType: "tenant", entityId: id, requestId: c.get("requestId") });
+      return first;
+    });
+    if (!owner) throw conflict("owner_already_active");
+    const emailSent = await sendInvite(owner.email, token);
+    return c.json({ emailSent, ownerEmail: owner.email, ...(emailSent ? {} : { inviteToken: token, inviteExpiresHours: INVITE_HOURS }) });
   });
 
   const setStatus = (target: "suspended" | "active") => async (c: import("hono").Context<import("../types").AppEnv>) => {

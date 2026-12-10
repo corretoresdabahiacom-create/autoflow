@@ -39,5 +39,15 @@ export const ERRORS: Record<string, string> = {
   otp_channel_not_configured: "Envio de código indisponível. Fale com a oficina.",
   justification_required: "Informe o motivo da recusa.",
   validation_error: "Confira os campos informados.",
+  mfa_recent_required: "Confirme o código do autenticador para continuar.",
+  invalid_mfa_code: "Código incorreto ou já usado. Aguarde o próximo código e tente de novo.",
+  mfa_already_enabled: "O autenticador já está configurado.",
+  platform_user_disabled: "Este acesso está desativado.",
+  slug_taken: "Já existe uma oficina com esse identificador.",
+  slug_reserved: "Esse identificador é reservado. Escolha outro.",
+  plan_not_found: "Plano não encontrado.",
+  owner_already_active: "O dono já ativou o acesso. Não há convite pendente.",
+  weak_password: "Senha fraca: use no mínimo 12 caracteres, misturando letras maiúsculas, minúsculas, números e símbolos.",
+  invalid_or_expired_token: "Este convite é inválido, já foi usado ou expirou. Peça um novo.",
 };
 export const errText = (e: unknown) => (e instanceof ApiError ? (ERRORS[e.code] ?? `Erro (${e.code})`) : "Erro inesperado.");
