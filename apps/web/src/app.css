@@ -31,3 +31,17 @@ ul.list li { padding: var(--af-space-2) 0; border-bottom: 1px solid var(--af-col
 .kcard { background: #fff; border: 1px solid #c7ccd4; border-radius: .5rem; padding: .5rem; margin: .5rem 0; cursor: grab; }
 .kcard:focus-visible { outline: 3px solid #1f5fd1; outline-offset: 2px; }
 .kcard select { min-height: 44px; width: 100%; }
+
+/* Rodapé e páginas legais */
+.rodape { max-width: 720px; margin: var(--af-space-5) auto 0; padding: var(--af-space-3); border-top: 1px solid var(--af-color-border); font-size: 13px; color: var(--af-color-muted); text-align: center; }
+.rodape p { margin: var(--af-space-1) 0; }
+.rodape a, .legal a, .aceite a { color: var(--af-color-primary); }
+.legal { line-height: 1.55; }
+.legal li { margin: var(--af-space-1) 0; }
+.tabela { overflow-x: auto; }
+.tabela table, .legal table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.tabela th, .tabela td { border: 1px solid var(--af-color-border); padding: 6px 8px; text-align: left; vertical-align: top; }
+.aceite { display: flex; gap: var(--af-space-2); align-items: flex-start; color: var(--af-color-text); }
+.aceite input { width: 24px; min-height: 24px; height: 24px; margin: 0; flex: 0 0 auto; }
+.destaque { font-size: 16px; }
+button.perigo { background: transparent; color: var(--af-color-danger); border-color: var(--af-color-danger); }

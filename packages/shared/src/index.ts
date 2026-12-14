@@ -8,3 +8,4 @@ export * from "./site";
 export * from "./stock";
 export * from "./billing";
 export * from "./advanced";
+export * from "./legal";

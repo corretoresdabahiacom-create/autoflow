@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { Client, type Harness, type SeededTenant, PW, freshCode, loginOwner, makeHarness, ownerSql, seedTenant } from "./harness";
+import { Client, type Harness, type SeededTenant, PW, freshCode, loginOwner, makeHarness, ownerSql, seedTenant, TERMS } from "./harness";
 import { newTotpSecret, totpAtStep, totpStepNow, encryptSecret } from "../src/crypto";
 import { lockMinutes } from "../src/authcore";
 
@@ -100,9 +100,9 @@ describe("convite e reset de senha", () => {
     const inv = await owner.post("/members/invite", { email: `inv-${T.slug}@example.test`, roleKey: "manager", allUnits: true });
     expect(inv.status).toBe(201);
     const c = new Client(h, "10.5.0.2");
-    expect((await c.post("/auth/invite/accept", { token: inv.json.devToken, password: "curta" })).status).toBe(422);
-    expect((await c.post("/auth/invite/accept", { token: inv.json.devToken, password: "Outra-Senha-456!" })).status).toBe(200);
-    expect((await c.post("/auth/invite/accept", { token: inv.json.devToken, password: "Outra-Senha-456!" })).status).toBe(400);
+    expect((await c.post("/auth/invite/accept", { token: inv.json.devToken, password: "curta", ...TERMS })).status).toBe(422);
+    expect((await c.post("/auth/invite/accept", { token: inv.json.devToken, password: "Outra-Senha-456!", ...TERMS })).status).toBe(200);
+    expect((await c.post("/auth/invite/accept", { token: inv.json.devToken, password: "Outra-Senha-456!", ...TERMS })).status).toBe(400);
     expect(h.email.sent.some((m) => m.template === "invite")).toBe(true);
   });
 
@@ -110,7 +110,7 @@ describe("convite e reset de senha", () => {
     const owner = await loginOwner(h, T, "10.5.0.3");
     const inv = await owner.post("/members/invite", { email: `exp-${T.slug}@example.test`, roleKey: "manager", allUnits: true });
     await ownerSql("update auth_tokens set expires_at = now() - interval '1 minute' where kind = 'invite' and used_at is null");
-    const r = await new Client(h, "10.5.0.4").post("/auth/invite/accept", { token: inv.json.devToken, password: "Outra-Senha-456!" });
+    const r = await new Client(h, "10.5.0.4").post("/auth/invite/accept", { token: inv.json.devToken, password: "Outra-Senha-456!", ...TERMS });
     expect(r.status).toBe(400);
   });
 

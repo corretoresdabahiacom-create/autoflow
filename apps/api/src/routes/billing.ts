@@ -76,7 +76,7 @@ export function registerBillingRoutes(r: Router, deps: Deps): void {
   r.get("/billing", B, async (c) => {
     const p = c.get("tenant");
     return c.json(await tx(p, async (q) => ({
-      subscription: await q.one("select s.status, s.trial_ends_at, s.current_period_end, s.cancel_at_period_end, s.grace_until, p.code plan, p.name plan_name, p.price_cents, p.billing_interval, pp.code pending_plan from subscriptions s join plans p on p.id = s.plan_id left join plans pp on pp.id = s.pending_plan_id"),
+      subscription: await q.one("select s.status, s.trial_ends_at, s.current_period_end, s.cancel_at_period_end, s.grace_until, p.code plan, p.name plan_name, p.price_cents, p.billing_interval, pp.code pending_plan, pp.name pending_plan_name, pp.price_cents pending_price_cents, pp.billing_interval pending_billing_interval from subscriptions s join plans p on p.id = s.plan_id left join plans pp on pp.id = s.pending_plan_id"),
       invoices: await q.many("select id, kind, amount_cents, status, due_date, paid_at, period_start::text period_start, period_end::text period_end from subscription_invoices order by created_at desc limit 50"),
     })));
   });

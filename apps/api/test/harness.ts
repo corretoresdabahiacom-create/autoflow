@@ -1,3 +1,4 @@
+import { TERMS_VERSION } from "@autoflow/shared";
 import { createApp } from "../src/app";
 import { loadConfig } from "../src/config";
 import { Db } from "../src/db";
@@ -11,6 +12,8 @@ import { newTotpSecret, totpAtStep, totpStepNow, encryptSecret } from "../src/cr
 
 export const ORIGIN = "http://localhost:5173";
 export const PW = "Senha-Forte-123!";
+/** Checkbox de aceite marcado na versão vigente (exigido em /auth/invite/accept e /auth/terms/accept). */
+export const TERMS = { acceptTerms: true, termsVersion: TERMS_VERSION } as const;
 
 export function makeHarness(over: { emailProvider?: EmailProvider } = {}) {
   const config = loadConfig({

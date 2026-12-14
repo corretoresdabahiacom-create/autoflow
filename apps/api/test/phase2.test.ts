@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { Client, type Harness, type SeededTenant, loginOwner, makeHarness, ownerSql, seedTenant, uniq } from "./harness";
+import { Client, type Harness, type SeededTenant, loginOwner, makeHarness, ownerSql, seedTenant, uniq, TERMS } from "./harness";
 
 let h: Harness;
 beforeAll(() => { h = makeHarness(); });
@@ -220,7 +220,7 @@ describe("C6 bloqueio de execução", () => {
     // sem permissão de exceção (atendente)
     const inv = await c.post("/members/invite", { email: `att-${t.slug}@example.test`, roleKey: "attendant", allUnits: true });
     const att = new Client(h, "10.21.0.1");
-    await att.post("/auth/invite/accept", { token: inv.json.devToken, password: "Outra-Senha-456!" });
+    await att.post("/auth/invite/accept", { token: inv.json.devToken, password: "Outra-Senha-456!", ...TERMS });
     await att.post("/auth/login", { email: `att-${t.slug}@example.test`, password: "Outra-Senha-456!", tenantSlug: t.slug });
     expect((await att.post(`/orders/${o.orderId}/executions`, extra({ evidenceAttachmentId: up.json.id }))).status).toBe(403);
   });
@@ -339,7 +339,7 @@ describe("Permissões e escopo", () => {
     const oB = await mkOrder(c, "ESC2B22", t.unitIds[1]);
     const inv = await c.post("/members/invite", { email: `mec-${t.slug}@example.test`, roleKey: "mechanic", unitIds: [t.unitIds[0]] });
     const m = new Client(h, "10.22.0.1");
-    await m.post("/auth/invite/accept", { token: inv.json.devToken, password: "Outra-Senha-456!" });
+    await m.post("/auth/invite/accept", { token: inv.json.devToken, password: "Outra-Senha-456!", ...TERMS });
     expect((await m.post("/auth/login", { email: `mec-${t.slug}@example.test`, password: "Outra-Senha-456!", tenantSlug: t.slug })).status).toBe(200);
     expect((await m.post("/customers", { name: "Fulano" })).json.error).toBe("permission_denied");
     expect((await m.post(`/orders/${oA.orderId}/estimate/publish`)).json.error).toBe("permission_denied");

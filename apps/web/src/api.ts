@@ -48,6 +48,7 @@ export const ERRORS: Record<string, string> = {
   plan_not_found: "Plano não encontrado.",
   owner_already_active: "O dono já ativou o acesso. Não há convite pendente.",
   weak_password: "Senha fraca: use no mínimo 12 caracteres, misturando letras maiúsculas, minúsculas, números e símbolos.",
+  terms_outdated: "Os termos foram atualizados. Recarregue a página e leia a versão nova antes de aceitar.",
   invalid_or_expired_token: "Este convite é inválido, já foi usado ou expirou. Peça um novo.",
 };
 export const errText = (e: unknown) => (e instanceof ApiError ? (ERRORS[e.code] ?? `Erro (${e.code})`) : "Erro inesperado.");
