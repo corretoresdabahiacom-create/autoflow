@@ -1,5 +1,16 @@
 # Changelog
 
+## [Conformidade] — 2026-12-14
+### Adicionado
+- Páginas públicas `/privacidade`, `/termos`, `/cookies` e `/cancelamento` (`apps/web/src/Legal.tsx`), com rodapé em todas as telas (razão social, CNPJ, endereço, contato e encarregado). **Rascunhos para revisão jurídica.**
+- Dados da empresa e prazos comerciais num único arquivo: `apps/web/src/empresa.ts` (marcadores `[RAZÃO SOCIAL]`, `[CNPJ]` etc.).
+- Checkbox de aceite dos Termos e da Política no convite (`/auth/invite/accept` exige `acceptTerms` e `termsVersion`); contas antigas ou versão nova dos termos pedem o aceite na entrada (`POST /auth/terms/accept`, `termsAccepted` em `/auth/me`). Aceite gravado em `users.terms_version`/`terms_accepted_at` (migração 0015) e no audit log (`auth.terms_accepted`, com IP em hash e navegador).
+- Tela **Assinatura** (dono, `billing:manage`): plano, preço, data e valor da próxima renovação, cancelamento visível (agendar e desfazer) e faturas. `GET /billing` também devolve nome e preço do plano agendado.
+- Avisos de coleta de dados no convite e na Nova OS; link da política no portal do cliente.
+- Testes: `legal.test.ts` (5). `ops/a11y-check.cjs` cobre Assinatura, aceite e páginas legais.
+### Inalterado
+- Preços, planos, regras de cobrança e integração de pagamento. RLS já existente (nenhuma migração de RLS nova).
+
 ## [Fase 11] — 2026-11-25
 ### Cloudflare (preparação, nada implantado)
 - `src/worker.ts` + `wrangler.jsonc`: API em Workers (Hyperdrive, R2 privado, Cron Triggers, front como Static Assets); `Db` modo `perTx`; `R2Storage`; workflow manual de deploy; `docs/CLOUDFLARE.md`. Validado em workerd local (login, RLS, crons, upload→R2 simulado, PDF, QR).

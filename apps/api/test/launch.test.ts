@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
 import { loadConfig } from "../src/config";
-import { Client, type Harness, PW, loginOwner, makeHarness, ownerSql, seedTenant, uniq } from "./harness";
+import { Client, type Harness, PW, loginOwner, makeHarness, ownerSql, seedTenant, uniq, TERMS } from "./harness";
 
 let h: Harness;
 beforeAll(() => { h = makeHarness(); });
@@ -69,7 +69,7 @@ describe("L1 LGPD: exportação e anonimização do titular", () => {
     // cliente da OUTRA oficina não é visível (isolamento) e quem não é owner/admin não pode
     const other = await loginOwner(h, await seedTenant(h), ip()); expect((await other.get(`/customers/${cu}/export`)).status).toBe(404);
     const email = `${uniq("a")}@example.test`; const inv = ok(await c.post("/members/invite", { email, roleKey: "attendant", allUnits: true }), 201);
-    const att = new Client(h, ip()); ok(await att.post("/auth/invite/accept", { token: inv.devToken, password: PW })); ok(await att.post("/auth/login", { email, password: PW, tenantSlug: t.slug }));
+    const att = new Client(h, ip()); ok(await att.post("/auth/invite/accept", { token: inv.devToken, password: PW, ...TERMS })); ok(await att.post("/auth/login", { email, password: PW, tenantSlug: t.slug }));
     expect((await att.get(`/customers/${cu}/export`)).json.error).toBe("permission_denied");
   });
   it("com parcela a receber em aberto, não anonimiza", async () => {

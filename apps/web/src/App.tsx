@@ -6,8 +6,12 @@ import { Crm, Estoque } from "./EstoqueCrm";
 import { Avancado } from "./Avancado";
 import { Privacidade } from "./Privacidade";
 import { Integracoes } from "./Integracoes";
+import { Assinatura } from "./Assinatura";
+import { VERSAO_DOS_TERMOS } from "./empresa";
+import { Rodape } from "./Rodape";
 
-type View = { name: "login" } | { name: "board" } | { name: "presenca" } | { name: "estoque" } | { name: "integracoes" } | { name: "avancado" } | { name: "privacidade" } | { name: "crm" } | { name: "home" } | { name: "new" } | { name: "order"; id: string };
+type Me = { permissions: string[]; termsAccepted: boolean; termsVersion: string | null };
+type View = { name: "login" } | { name: "aceite" } | { name: "assinatura" } | { name: "board" } | { name: "presenca" } | { name: "estoque" } | { name: "integracoes" } | { name: "avancado" } | { name: "privacidade" } | { name: "crm" } | { name: "home" } | { name: "new" } | { name: "order"; id: string };
 const brl = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const STATUS_LABEL: Record<string, string> = { pending: "pendente", approved: "aprovado", approved_inherited: "aprovado (herdado)", rejected: "recusado" };
 
@@ -58,11 +62,11 @@ function Login({ onDone }: { onDone: () => void }) {
   );
 }
 
-function Home({ go }: { go: (v: View) => void }) {
+function Home({ go, me }: { go: (v: View) => void; me: Me | null }) {
   const [q, setQ] = useState(""); const [term, setTerm] = useState("");
   return (
     <main>
-      <div className="row"><h1>Atendimento</h1><button className="secondary" onClick={() => go({ name: "board" })}>Produção</button><button className="secondary" onClick={() => go({ name: "presenca" })}>PRESENÇA DIGITAL</button><button className="secondary" onClick={() => go({ name: "estoque" })}>Estoque</button><button className="secondary" onClick={() => go({ name: "crm" })}>CRM</button><button className="secondary" onClick={() => go({ name: "integracoes" })}>Integrações</button><button className="secondary" onClick={() => go({ name: "avancado" })}>Avançado</button><button className="secondary" onClick={() => go({ name: "privacidade" })}>Privacidade</button><button onClick={() => go({ name: "new" })}>Nova OS</button></div>
+      <div className="row"><h1>Atendimento</h1><button className="secondary" onClick={() => go({ name: "board" })}>Produção</button><button className="secondary" onClick={() => go({ name: "presenca" })}>PRESENÇA DIGITAL</button><button className="secondary" onClick={() => go({ name: "estoque" })}>Estoque</button><button className="secondary" onClick={() => go({ name: "crm" })}>CRM</button><button className="secondary" onClick={() => go({ name: "integracoes" })}>Integrações</button><button className="secondary" onClick={() => go({ name: "avancado" })}>Avançado</button><button className="secondary" onClick={() => go({ name: "privacidade" })}>Privacidade</button>{me?.permissions.includes("billing:manage") && <button className="secondary" onClick={() => go({ name: "assinatura" })}>Assinatura</button>}<button onClick={() => go({ name: "new" })}>Nova OS</button></div>
       <form className="card" role="search" onSubmit={(e) => { e.preventDefault(); setTerm(q.trim()); }}>
         <label>Buscar por placa, telefone, nome ou nº da OS<input value={q} onChange={(e) => setQ(e.target.value)} enterKeyHint="search" /></label>
         <button>Buscar</button>
@@ -104,6 +108,7 @@ function NewOrder({ go }: { go: (v: View) => void }) {
         <label>Placa<input required value={f.plate} onChange={(e) => setF({ ...f, plate: e.target.value })} autoCapitalize="characters" /></label>
         <label>Marca<input value={f.make} onChange={(e) => setF({ ...f, make: e.target.value })} /></label>
         <label>Modelo<input value={f.model} onChange={(e) => setF({ ...f, model: e.target.value })} /></label>
+        <p className="muted">Avise o cliente: nome, telefone e dados do veículo ficam guardados para esta OS, o orçamento, a garantia e o histórico do veículo. A oficina responde por esses dados; veja a <a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a>.</p>
         {err && <p className="error" role="alert">{err}</p>}
         <div className="row"><button type="button" className="secondary" onClick={() => go({ name: "home" })}>Voltar</button><button disabled={busy}>{busy ? "Criando…" : "Criar OS"}</button></div>
       </form></main>
@@ -163,17 +168,40 @@ function Estimate({ id }: { id: string }) {
   );
 }
 
+/** Conta criada antes do checkbox ou termos com versão nova: pede o aceite antes de seguir. */
+function Aceite({ me, onDone }: { me: Me; onDone: () => void }) {
+  const [ok, setOk] = useState(false); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault(); if (!ok) return; setBusy(true); setErr("");
+    try { await api("POST", "/auth/terms/accept", { acceptTerms: true, termsVersion: VERSAO_DOS_TERMOS }); onDone(); }
+    catch (x) { setErr(errText(x)); } finally { setBusy(false); }
+  };
+  return (
+    <main><h1>{me.termsVersion ? "Os termos foram atualizados" : "Termos de Uso e Privacidade"}</h1>
+      <form className="card" onSubmit={submit}>
+        <p>Para continuar usando o AutoFlow, leia e aceite os <a href="/termos" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a>.</p>
+        <label className="aceite"><input type="checkbox" required checked={ok} onChange={(e) => setOk(e.target.checked)} /><span>Li e aceito os Termos de Uso e a Política de Privacidade.</span></label>
+        {err && <p className="error" role="alert">{err}</p>}
+        <button disabled={busy || !ok}>{busy ? "Salvando…" : "Continuar"}</button>
+      </form></main>
+  );
+}
+
 export function App() {
   const online = useOnline();
   const [view, setView] = useState<View | null>(null);
-  useEffect(() => { api("GET", "/auth/me").then(() => setView({ name: "home" })).catch(() => setView({ name: "login" })); }, []);
+  const [me, setMe] = useState<Me | null>(null);
+  const enter = () => api<Me>("GET", "/auth/me").then((m) => { setMe(m); setView(m.termsAccepted ? { name: "home" } : { name: "aceite" }); });
+  useEffect(() => { enter().catch(() => setView({ name: "login" })); }, []);
   const logout = async () => { await api("POST", "/auth/logout").catch(() => undefined); setView({ name: "login" }); };
   return (<>
     {!online && <div className="banner" role="status">Você está offline. Ações exigem conexão.</div>}
     <header><strong>AutoFlow</strong>{view && view.name !== "login" && <button className="secondary" onClick={logout}>Sair</button>}</header>
     {!view && <main><p role="status" className="muted">Carregando…</p></main>}
-    {view?.name === "login" && <Login onDone={() => setView({ name: "home" })} />}
-    {view?.name === "home" && <Home go={setView} />}
+    {view?.name === "login" && <Login onDone={() => { enter().catch(() => setView({ name: "login" })); }} />}
+    {view?.name === "aceite" && me && <Aceite me={me} onDone={() => { enter().catch(() => setView({ name: "login" })); }} />}
+    {view?.name === "home" && <Home go={setView} me={me} />}
+    {view?.name === "assinatura" && <Assinatura onBack={() => setView({ name: "home" })} />}
     {view?.name === "board" && <Kanban onOpen={(id) => setView({ name: "order", id })} onBack={() => setView({ name: "home" })} />}
     {view?.name === "estoque" && <Estoque onBack={() => setView({ name: "home" })} />}
     {view?.name === "integracoes" && <Integracoes onBack={() => setView({ name: "home" })} />}
@@ -183,5 +211,6 @@ export function App() {
     {view?.name === "presenca" && <Presenca onBack={() => setView({ name: "home" })} />}
     {view?.name === "new" && <NewOrder go={setView} />}
     {view?.name === "order" && <Order id={view.id} go={setView} />}
+    <Rodape />
   </>);
 }

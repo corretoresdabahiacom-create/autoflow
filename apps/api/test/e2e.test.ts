@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { Client, type Harness, PW, freshCode, makeHarness, ownerSql, seedPlatformUser, uniq } from "./harness";
+import { Client, type Harness, PW, freshCode, makeHarness, ownerSql, seedPlatformUser, uniq, TERMS } from "./harness";
 import { hashPassword } from "../src/password";
 
 let h: Harness;
@@ -16,10 +16,10 @@ describe("E2E: do provisionamento à entrega e ao financeiro", () => {
     ok(await pc.post("/platform/auth/login", { email: sa.email, password: PW })); ok(await pc.post("/platform/auth/mfa/verify", { code: await freshCode("platform_users", sa.id, sa.secret) }));
     const slug = `e2e${Date.now().toString(36)}`; const ownerEmail = `${slug}@example.test`;
     const prov = ok(await pc.post("/platform/tenants", { name: "Oficina E2E", slug, planCode: "PREMIUM", ownerEmail }), 201);
-    const owner = new Client(h, ip()); ok(await owner.post("/auth/invite/accept", { token: prov.devToken, password: PW })); ok(await owner.post("/auth/login", { email: ownerEmail, password: PW, tenantSlug: slug }));
+    const owner = new Client(h, ip()); ok(await owner.post("/auth/invite/accept", { token: prov.devToken, password: PW, ...TERMS })); ok(await owner.post("/auth/login", { email: ownerEmail, password: PW, tenantSlug: slug }));
     // 2) Equipe: mecânico convidado
     const mEmail = `mec-${slug}@example.test`; const inv = ok(await owner.post("/members/invite", { email: mEmail, roleKey: "mechanic", allUnits: true }), 201);
-    const mech = new Client(h, ip()); ok(await mech.post("/auth/invite/accept", { token: inv.devToken, password: PW })); ok(await mech.post("/auth/login", { email: mEmail, password: PW, tenantSlug: slug }));
+    const mech = new Client(h, ip()); ok(await mech.post("/auth/invite/accept", { token: inv.devToken, password: PW, ...TERMS })); ok(await mech.post("/auth/login", { email: mEmail, password: PW, tenantSlug: slug }));
     // 3) Atendimento: cliente, veículo, OS, orçamento
     const cu = ok(await owner.post("/customers", { name: "Carlos Cliente", phone: "(71) 99999-0001", email: "carlos@example.test", marketingOptIn: false }), 201).id;
     const ve = ok(await owner.post(`/customers/${cu}/vehicles`, { plate: "PTK1A23", make: "Fiat", model: "Uno" }), 201).id;
@@ -58,7 +58,7 @@ describe("E2E: do provisionamento à entrega e ao financeiro", () => {
     const ex = ok(await owner.get(`/customers/${cu}/export`)); expect(ex.orders).toHaveLength(1);
     // 9) Isolamento: outra oficina não enxerga nada disto
     const other = new Client(h, ip()); const o2 = `o2${slug}`; const p2 = ok(await pc.post("/platform/tenants", { name: "Outra", slug: o2, planCode: "PREMIUM", ownerEmail: `${o2}@example.test` }), 201);
-    ok(await other.post("/auth/invite/accept", { token: p2.devToken, password: PW })); ok(await other.post("/auth/login", { email: `${o2}@example.test`, password: PW, tenantSlug: o2 }));
+    ok(await other.post("/auth/invite/accept", { token: p2.devToken, password: PW, ...TERMS })); ok(await other.post("/auth/login", { email: `${o2}@example.test`, password: PW, tenantSlug: o2 }));
     expect((await other.get(`/orders/${os}`)).status).toBe(404); expect((await other.get(`/customers/${cu}/export`)).status).toBe(404);
     void hashPassword;
   });

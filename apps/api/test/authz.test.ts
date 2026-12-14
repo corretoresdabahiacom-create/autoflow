@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { Client, type Harness, PW, freshCode, loginOwner, makeHarness, ownerSql, seedPlatformUser, seedTenant } from "./harness";
+import { Client, type Harness, PW, freshCode, loginOwner, makeHarness, ownerSql, seedPlatformUser, seedTenant, TERMS } from "./harness";
 
 let h: Harness;
 beforeAll(() => {
@@ -12,7 +12,7 @@ async function member(t: Awaited<ReturnType<typeof seedTenant>>, owner: Client, 
   const inv = await owner.post("/members/invite", { email, roleKey, allUnits: true });
   expect(inv.status).toBe(201);
   const c = new Client(h, ip);
-  await c.post("/auth/invite/accept", { token: inv.json.devToken, password: "Outra-Senha-456!" });
+  await c.post("/auth/invite/accept", { token: inv.json.devToken, password: "Outra-Senha-456!", ...TERMS });
   expect((await c.post("/auth/login", { email, password: "Outra-Senha-456!", tenantSlug: t.slug })).status).toBe(200);
   return { c, membershipId: inv.json.membershipId as string };
 }
@@ -143,7 +143,7 @@ describe("Super Admin", () => {
     expect((await sa.post("/platform/tenants", { name: "Outra", slug: "admin", planCode: "PROFISSIONAL", ownerEmail: "q@example.test" })).status).toBe(422);
     expect((await sa.post("/platform/tenants", { name: "Dup", slug, planCode: "PROFISSIONAL", ownerEmail: "q2@example.test" })).status).toBe(409);
     const ow = new Client(h, "10.13.2.2");
-    await ow.post("/auth/invite/accept", { token: p.json.devToken, password: "Outra-Senha-456!" });
+    await ow.post("/auth/invite/accept", { token: p.json.devToken, password: "Outra-Senha-456!", ...TERMS });
     expect((await ow.post("/auth/login", { email: `${slug}@example.test`, password: "Outra-Senha-456!", tenantSlug: slug })).status).toBe(200);
     const id = p.json.tenantId;
     expect((await sa.post(`/platform/tenants/${id}/block`, { reason: "inadimplência" })).status).toBe(200);

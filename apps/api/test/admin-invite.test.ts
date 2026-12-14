@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { UnconfiguredEmailProvider } from "../src/email";
-import { Client, type Harness, PW, freshCode, makeHarness, seedPlatformUser } from "./harness";
+import { Client, type Harness, PW, freshCode, makeHarness, seedPlatformUser, TERMS } from "./harness";
 
 let h: Harness; // e-mail enviado (MemoryEmailProvider)
 let hNoMail: Harness; // sem provedor de e-mail configurado (situação do staging)
@@ -52,9 +52,9 @@ describe("Admin: sessão e convite visível", () => {
     expect(r.json.inviteExpiresHours).toBe(72);
 
     const owner = new Client(hNoMail, "10.20.2.2");
-    const weak = await owner.post("/auth/invite/accept", { token: r.json.inviteToken, password: "curta" });
+    const weak = await owner.post("/auth/invite/accept", { token: r.json.inviteToken, password: "curta", ...TERMS });
     expect(weak.status).toBe(422);
-    const ok = await owner.post("/auth/invite/accept", { token: r.json.inviteToken, password: "Outra-Senha-456!" });
+    const ok = await owner.post("/auth/invite/accept", { token: r.json.inviteToken, password: "Outra-Senha-456!", ...TERMS });
     expect(ok.status).toBe(200);
     expect(ok.json.tenantSlug).toBe(slug);
     expect((await owner.post("/auth/login", { email: `${slug}@example.test`, password: "Outra-Senha-456!", tenantSlug: slug })).status).toBe(200);
@@ -78,9 +78,9 @@ describe("Admin: novo convite para o dono", () => {
     const third = await c.post(`/platform/tenants/${id}/owner-invite`); // pode pedir mais de uma vez
     expect(third.status).toBe(200);
     const owner = new Client(hNoMail, "10.20.3.2");
-    expect((await owner.post("/auth/invite/accept", { token: first.json.inviteToken, password: "Outra-Senha-456!" })).status).toBe(400);
-    expect((await owner.post("/auth/invite/accept", { token: again.json.inviteToken, password: "Outra-Senha-456!" })).status).toBe(400);
-    expect((await owner.post("/auth/invite/accept", { token: third.json.inviteToken, password: "Outra-Senha-456!" })).status).toBe(200);
+    expect((await owner.post("/auth/invite/accept", { token: first.json.inviteToken, password: "Outra-Senha-456!", ...TERMS })).status).toBe(400);
+    expect((await owner.post("/auth/invite/accept", { token: again.json.inviteToken, password: "Outra-Senha-456!", ...TERMS })).status).toBe(400);
+    expect((await owner.post("/auth/invite/accept", { token: third.json.inviteToken, password: "Outra-Senha-456!", ...TERMS })).status).toBe(200);
     expect((await c.post(`/platform/tenants/${id}/owner-invite`)).json.error).toBe("owner_already_active");
   });
 

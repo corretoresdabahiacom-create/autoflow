@@ -61,7 +61,7 @@ export function Portal() {
         <ul>{data.messages.map((m: any, i: number) => <li key={i}><strong>{m.sender === "customer" ? "Você" : "Oficina"}:</strong> {m.body}</li>)}</ul>
         <form onSubmit={async (e) => { e.preventDefault(); try { await api("POST", "/portal/messages", { body: msg }); setMsg(""); await load(); } catch (x) { setErr(errText(x)); } }}>
           <input aria-label="Mensagem" value={msg} maxLength={2000} onChange={(e) => setMsg(e.target.value)} /><button disabled={!msg.trim()}>Enviar</button></form></section>}
-      <footer><small>{data.privacyNotice}</small></footer>
+      <footer><small>{data.privacyNotice} Sistema AutoFlow: <a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a> · <a href="/cookies" target="_blank" rel="noopener">Cookies</a>.</small></footer>
     </main>
   );
 }

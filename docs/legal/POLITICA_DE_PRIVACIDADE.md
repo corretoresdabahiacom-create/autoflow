@@ -1,5 +1,7 @@
 # Política de Privacidade — AUTOFLOW 2.0
 
+> ℹ️ A versão publicada no app está em `apps/web/src/Legal.tsx` (páginas `/privacidade`, `/termos`, `/cookies`, `/cancelamento`), com os dados da empresa em `apps/web/src/empresa.ts`. Este arquivo é o rascunho técnico original.
+
 > ⚠️ **RASCUNHO — REVISÃO JURÍDICA PENDENTE.** Não é aconselhamento jurídico e não foi revisado por advogado. **Não publicar** antes da revisão (inclui definir encarregado/DPO, bases legais finais e prazos de retenção — REM-003).
 
 ## 1. Quem é o controlador

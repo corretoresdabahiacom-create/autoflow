@@ -1,5 +1,7 @@
 # Termos de Uso — AUTOFLOW 2.0
 
+> ℹ️ A versão publicada no app está em `apps/web/src/Legal.tsx` (páginas `/privacidade`, `/termos`, `/cookies`, `/cancelamento`), com os dados da empresa em `apps/web/src/empresa.ts`. Este arquivo é o rascunho técnico original.
+
 > ⚠️ **RASCUNHO — REVISÃO JURÍDICA PENDENTE.** Texto técnico-operacional gerado para acelerar o trabalho de um advogado. **Não é aconselhamento jurídico**, não foi revisado por profissional habilitado e **não deve ser publicado** antes dessa revisão. Campos [entre colchetes] dependem de dados que só você tem.
 
 1. **Quem somos.** [Razão social], CNPJ [•], endereço [•], contato [•] ("AUTOFLOW"). Operamos plataforma SaaS de gestão para oficinas mecânicas ("Serviço").

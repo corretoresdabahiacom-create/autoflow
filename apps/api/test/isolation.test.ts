@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import pg from "pg";
-import { Client, type Harness, type SeededTenant, loginOwner, makeHarness, ownerSql, seedTenant } from "./harness";
+import { Client, type Harness, type SeededTenant, loginOwner, makeHarness, ownerSql, seedTenant, TERMS } from "./harness";
 
 let h: Harness;
 let A: SeededTenant;
@@ -140,7 +140,7 @@ describe("Escopo por unidade", () => {
     // convida atendente restrito à unidade 0 de A e aceita convite
     const inv = await ca.post("/members/invite", { email: `att-${A.slug}@example.test`, roleKey: "attendant", unitIds: [A.unitIds[0]] });
     expect(inv.status).toBe(201);
-    const acc = await new Client(h, "10.1.0.9").post("/auth/invite/accept", { token: inv.json.devToken, password: "Outra-Senha-456!" });
+    const acc = await new Client(h, "10.1.0.9").post("/auth/invite/accept", { token: inv.json.devToken, password: "Outra-Senha-456!", ...TERMS });
     expect(acc.status).toBe(200);
     const att = new Client(h, "10.1.0.9");
     const lg = await att.post("/auth/login", { email: `att-${A.slug}@example.test`, password: "Outra-Senha-456!", tenantSlug: A.slug });

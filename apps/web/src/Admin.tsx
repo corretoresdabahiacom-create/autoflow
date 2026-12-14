@@ -1,5 +1,6 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { ApiError, api, errText } from "./api";
+import { Rodape } from "./Rodape";
 
 type Me = { email: string; mfaEnabled: boolean; mfaVerified: boolean; mfaRecent: boolean };
 type Step = "loading" | "login" | "enroll" | "verify" | "panel";
@@ -194,5 +195,6 @@ export function Admin() {
     {step === "enroll" && me && <Enroll email={me.email} onDone={refresh} />}
     {step === "verify" && <Verify onDone={refresh} />}
     {step === "panel" && <Panel onExpired={refresh} />}
+    <Rodape />
   </>);
 }
